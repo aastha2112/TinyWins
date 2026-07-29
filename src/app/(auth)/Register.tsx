@@ -1,9 +1,10 @@
-import { CommonStyles } from "@/components/styles/CommonStyles";
-import { PASSWORD_RULES, isPasswordValid, validateEmail } from "@/utils/validation";
+import { theme } from "@/constants/theme";
+import { getPasswordHint, isPasswordValid, validateEmail } from "@/utils/validation";
 import { Ionicons } from "@expo/vector-icons";
-import { Label, Link, useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
 
@@ -20,10 +21,10 @@ const Register = () => {
   const router = useRouter();
   const {register} = useAuth()
 
-  const passwordValid = isPasswordValid(user.password)
+  const hint = getPasswordHint(user.password)
   const emailValid = user.email.length === 0 || validateEmail(user.email)
   const passwordsMatch = user.confirmed.length === 0 || user.password === user.confirmed
-  const canSubmit = user.name.length > 0 && validateEmail(user.email) && passwordValid && user.password === user.confirmed
+  const canSubmit = user.name.length > 0 && validateEmail(user.email) && isPasswordValid(user.password) && user.password === user.confirmed
 
   const handleRegister = async()=>{
     setLoading(true)
@@ -32,7 +33,7 @@ const Register = () => {
         Alert.alert("Passwords don't match")
         return
       }
-      if(!passwordValid){
+      if(!isPasswordValid(user.password)){
         Alert.alert("Password doesn't meet the requirements")
         return
       }
@@ -41,73 +42,105 @@ const Register = () => {
         return
       }
       await register(user.email, user.password, user.name)
-      Alert.alert('Signup Successful !!')
+      Alert.alert('Welcome aboard!')
       await router.push('/(tabs)/home')
     }catch (err){
       console.log(err, 'Register not working')
-      Alert.alert('Signup Failed !!' , String(err))
+      Alert.alert('Signup Failed', String(err))
     }finally{
       setLoading(false)
     }
   }
 
   return (
-    <SafeAreaView style={CommonStyles.screenSafeView}>
+    <SafeAreaView style={styles.screen}>
+      <LinearGradient colors={["#FDE7E0", "#FEF3E2", theme.colors.background]} locations={[0, 0.4, 0.8]} style={styles.gradientTop} />
+      <LinearGradient colors={[theme.colors.background, "#FEF3E2", "#FDE7E0"]} locations={[0.2, 0.6, 1]} style={styles.gradientBottom} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.container}>
-          <Text style={CommonStyles.headingText}>Create Account</Text>
-          <Text style={[CommonStyles.normalText, styles.subtitle]}>Start your tiny win journey</Text>
+          <Text style={styles.heading}>Create Account</Text>
+          <Text style={styles.subtitle}>Start your tiny win journey</Text>
 
-          <Label>Name</Label>
-          <TextInput style={CommonStyles.inputField} value={user.name} placeholder="Full Name" onChangeText={(text)=>setUser({...user, name: text})} />
+          <View style={styles.fields}>
+            <Text style={styles.label}>Name</Text>
+            <TextInput
+              style={styles.input}
+              value={user.name}
+              placeholder="Full Name"
+              placeholderTextColor={theme.colors.textSecondary}
+              onChangeText={(text)=>setUser({...user, name: text})}
+            />
 
-          <Label>Email</Label>
-          <TextInput style={CommonStyles.inputField} value={user.email} placeholder="Email address" keyboardType="email-address" autoCapitalize="none" onChangeText={(text)=>setUser({...user, email: text})}/>
-          {!emailValid && (
-            <Text style={styles.hintError}>Please enter a valid email address</Text>
-          )}
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              value={user.email}
+              placeholder="Email address"
+              placeholderTextColor={theme.colors.textSecondary}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              onChangeText={(text)=>setUser({...user, email: text})}
+            />
+            {!emailValid && (
+              <Text style={styles.hintError}>Please enter a valid email</Text>
+            )}
 
-          <Label>Create Password</Label>
-          <View style={styles.passwordRow}>
-            <TextInput style={[CommonStyles.inputField, styles.passwordInput]} value={user.password} placeholder="Create Password" secureTextEntry={!showPassword} autoCapitalize="none" onChangeText={(text)=>setUser({...user, password: text})}/>
-            <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
-              <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color="#8E8E93" />
-            </Pressable>
-          </View>
-          {user.password.length > 0 && (
-            <View style={styles.rulesContainer}>
-              {PASSWORD_RULES.map((rule) => {
-                const passed = rule.test(user.password)
-                return (
-                  <View key={rule.label} style={styles.ruleRow}>
-                    <Ionicons name={passed ? "checkmark-circle" : "ellipse-outline"} size={16} color={passed ? "#4CD964" : "#C9C9C9"} />
-                    <Text style={[styles.ruleText, passed && styles.rulePassed]}>{rule.label}</Text>
-                  </View>
-                )
-              })}
+            <Text style={styles.label}>Password</Text>
+            <View style={styles.passwordRow}>
+              <TextInput
+                style={[styles.input, styles.passwordInput]}
+                value={user.password}
+                placeholder="Create a password"
+                placeholderTextColor={theme.colors.textSecondary}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                onChangeText={(text)=>setUser({...user, password: text})}
+              />
+              <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
+                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color={theme.colors.textSecondary} />
+              </Pressable>
             </View>
-          )}
+            {hint.text && (
+              <View style={styles.hintRow}>
+                <Ionicons name={hint.passed ? "checkmark-circle" : "alert-circle"} size={14} color={hint.passed ? "#4CD964" : theme.colors.textSecondary} />
+                <Text style={[styles.hintText, hint.passed && styles.hintPassed]}>{hint.text}</Text>
+              </View>
+            )}
 
-          <Label>Confirm Password</Label>
-          <View style={styles.passwordRow}>
-            <TextInput style={[CommonStyles.inputField, styles.passwordInput]} value={user.confirmed} placeholder="Confirm Password" secureTextEntry={!showConfirm} autoCapitalize="none" onChangeText={(text)=>setUser({...user, confirmed: text})}/>
-            <Pressable onPress={() => setShowConfirm(!showConfirm)} style={styles.eyeButton}>
-              <Ionicons name={showConfirm ? "eye-off-outline" : "eye-outline"} size={22} color="#8E8E93" />
-            </Pressable>
+            <Text style={styles.label}>Confirm Password</Text>
+            <View style={styles.passwordRow}>
+              <TextInput
+                style={[styles.input, styles.passwordInput]}
+                value={user.confirmed}
+                placeholder="Re-enter password"
+                placeholderTextColor={theme.colors.textSecondary}
+                secureTextEntry={!showConfirm}
+                autoCapitalize="none"
+                onChangeText={(text)=>setUser({...user, confirmed: text})}
+              />
+              <Pressable onPress={() => setShowConfirm(!showConfirm)} style={styles.eyeButton}>
+                <Ionicons name={showConfirm ? "eye-off-outline" : "eye-outline"} size={22} color={theme.colors.textSecondary} />
+              </Pressable>
+            </View>
+            {!passwordsMatch && (
+              <Text style={styles.hintError}>Passwords don't match</Text>
+            )}
           </View>
-          {!passwordsMatch && (
-            <Text style={styles.hintError}>Passwords don't match</Text>
-          )}
 
-          <Pressable onPress={handleRegister} disabled={!canSubmit} style={[CommonStyles.button, styles.registerBtn, !canSubmit && styles.btnDisabled]}>
-            {loading ? <Text style={CommonStyles.buttonText}>...</Text>: <Text style={CommonStyles.buttonText}>Register</Text>}
+          <Pressable onPress={handleRegister} disabled={!canSubmit} style={styles.button}>
+            {loading ? <Text style={styles.buttonText}>...</Text> : <Text style={styles.buttonText}>Create account</Text>}
           </Pressable>
 
-          <Text style={CommonStyles.normalText}>Already have an account? <Link href={'/(auth)/Login'}>
-          <Text style={[CommonStyles.normalText, {color: 'blue'}]}> Login Here</Text>
-          </Link></Text>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Already have an account? </Text>
+            <Link href={'/(auth)/Login'}>
+              <Text style={styles.footerLink}>Log in</Text>
+            </Link>
+          </View>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -115,22 +148,68 @@ const Register = () => {
 export default Register;
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  gradientTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 250,
+  },
+  gradientBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 250,
+  },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 10,
   },
   container: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 40,
+    paddingTop: 60,
+  },
+  heading: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: theme.colors.textPrimary,
   },
   subtitle: {
-    marginBottom: 16,
+    fontSize: 15,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+    marginBottom: 32,
+  },
+  fields: {
+    width: '100%',
+    gap: 14,
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  input: {
+    width: '100%',
+    backgroundColor: theme.colors.cardBg,
+    borderRadius: theme.radii.md,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: theme.colors.textPrimary,
   },
   passwordRow: {
-    width: '80%',
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -139,35 +218,51 @@ const styles = StyleSheet.create({
   },
   eyeButton: {
     padding: 8,
-    marginLeft: -40,
+    marginLeft: -44,
   },
-  rulesContainer: {
-    width: '80%',
-    gap: 4,
-    marginTop: 2,
-  },
-  ruleRow: {
+  hintRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginTop: -6,
   },
-  ruleText: {
+  hintText: {
     fontSize: 13,
-    color: '#8E8E93',
+    color: theme.colors.textSecondary,
   },
-  rulePassed: {
+  hintPassed: {
     color: '#4CD964',
   },
   hintError: {
-    width: '80%',
     fontSize: 13,
-    color: '#E33',
-    marginTop: -4,
+    color: '#C97A7A',
+    marginTop: -6,
   },
-  registerBtn: {
-    marginTop: 12,
+  button: {
+    width: '70%',
+    backgroundColor: theme.colors.black,
+    paddingVertical: 16,
+    borderRadius: theme.radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 28,
   },
-  btnDisabled: {
-    opacity: 0.5,
+  buttonText: {
+    color: theme.colors.white,
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  footer: {
+    flexDirection: 'row',
+    marginTop: 20,
+  },
+  footerText: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+  },
+  footerLink: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: theme.colors.textPrimary,
   },
 })

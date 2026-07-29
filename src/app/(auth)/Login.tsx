@@ -1,7 +1,8 @@
-import { CommonStyles } from "@/components/styles/CommonStyles";
+import { theme } from "@/constants/theme";
 import { authService } from "@/services/authService";
 import { Ionicons } from "@expo/vector-icons";
-import { Label, Link, useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,14 +25,12 @@ const Login = () => {
         email: user.email,
         password: user.password
       }
-      const data =  await authService.login(payload)
+      const data = await authService.login(payload)
       await login(data.access_token, data.user)
-
-      Alert.alert('Login Successful !!')
+      Alert.alert('Welcome back!')
       router.push('/(tabs)/home')
-
     }catch (err){
-      Alert.alert('Login Failed !!', String(err))
+      Alert.alert('Login Failed', String(err))
       console.log(err, 'Login not working')
     }finally{
       setLoading(false)
@@ -39,24 +38,52 @@ const Login = () => {
   }
 
   return (
-    <SafeAreaView style={CommonStyles.screenSafeView}>
-      <View style={CommonStyles.screenViewContainer}>
-        <Text style={CommonStyles.headingText}>Login Here!</Text>
-        <Label>Email</Label>
-        <TextInput style={CommonStyles.inputField} value={user.email} placeholder="Email" onChangeText={(text)=>setUser({...user, email: text})}/>
-        <Label>Password</Label>
-        <View style={styles.passwordRow}>
-          <TextInput style={[CommonStyles.inputField, styles.passwordInput]} value={user.password} placeholder="Password" secureTextEntry={!showPassword} autoCapitalize="none" onChangeText={(text)=>setUser({...user, password: text})}/>
-          <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
-            <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color="#8E8E93" />
-          </Pressable>
+    <SafeAreaView style={styles.screen}>
+      <LinearGradient colors={["#FDE7E0", "#FEF3E2", theme.colors.background]} locations={[0, 0.4, 0.8]} style={styles.gradientTop} />
+      <LinearGradient colors={[theme.colors.background, "#FEF3E2", "#FDE7E0"]} locations={[0.2, 0.6, 1]} style={styles.gradientBottom} />
+      <View style={styles.container}>
+        <Text style={styles.heading}>Welcome back</Text>
+        <Text style={styles.subtitle}>Log in to your account</Text>
+
+        <View style={styles.fields}>
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            value={user.email}
+            placeholder="Email address"
+            placeholderTextColor={theme.colors.textSecondary}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            onChangeText={(text)=>setUser({...user, email: text})}
+          />
+
+          <Text style={styles.label}>Password</Text>
+          <View style={styles.passwordRow}>
+            <TextInput
+              style={[styles.input, styles.passwordInput]}
+              value={user.password}
+              placeholder="Enter your password"
+              placeholderTextColor={theme.colors.textSecondary}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              onChangeText={(text)=>setUser({...user, password: text})}
+            />
+            <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
+              <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={22} color={theme.colors.textSecondary} />
+            </Pressable>
+          </View>
         </View>
-        <Pressable onPress={handleLogin} style={CommonStyles.button}>
-          { loading ? <Text style={CommonStyles.buttonText}>...</Text>  :<Text style={CommonStyles.buttonText}>Login</Text>}
+
+        <Pressable onPress={handleLogin} style={styles.button}>
+          {loading ? <Text style={styles.buttonText}>...</Text> : <Text style={styles.buttonText}>Log in</Text>}
         </Pressable>
-        <Text style={CommonStyles.normalText}>Not registered yet? <Link href={'/(auth)/Register'}>
-        <Text style={[CommonStyles.normalText, { color: 'blue'}]}> Register Here</Text>
-        </Link></Text>
+
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>Don't have an account? </Text>
+          <Link href={'/(auth)/Register'}>
+            <Text style={styles.footerLink}>Create one</Text>
+          </Link>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -65,8 +92,64 @@ const Login = () => {
 export default Login;
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  gradientTop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 250,
+  },
+  gradientBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 250,
+  },
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 40,
+    paddingTop: 80,
+  },
+  heading: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: theme.colors.textPrimary,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: theme.colors.textSecondary,
+    marginTop: 4,
+    marginBottom: 32,
+  },
+  fields: {
+    width: '100%',
+    gap: 14,
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: theme.colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  input: {
+    width: '100%',
+    backgroundColor: theme.colors.cardBg,
+    borderRadius: theme.radii.md,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: theme.colors.textPrimary,
+  },
   passwordRow: {
-    width: '80%',
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -75,6 +158,33 @@ const styles = StyleSheet.create({
   },
   eyeButton: {
     padding: 8,
-    marginLeft: -40,
+    marginLeft: -44,
   },
-});
+  button: {
+    width: '70%',
+    backgroundColor: theme.colors.black,
+    paddingVertical: 16,
+    borderRadius: theme.radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 28,
+  },
+  buttonText: {
+    color: theme.colors.white,
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  footer: {
+    flexDirection: 'row',
+    marginTop: 20,
+  },
+  footerText: {
+    fontSize: 14,
+    color: theme.colors.textSecondary,
+  },
+  footerLink: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: theme.colors.textPrimary,
+  },
+})
