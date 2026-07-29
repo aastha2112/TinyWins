@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import Carousel from "@/components/main/Carousel";
 import CustomCalendarBar from "@/components/main/CustomCalendarBar";
 import DailyAffirmation from "@/components/main/DailyAffirmation";
 import DailyWinsHome from "@/components/main/DailyWinsHome";
-import { CommonStyles } from "@/components/styles/CommonStyles";
+import TodayProgress from "@/components/main/TodayProgress";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
@@ -21,9 +22,9 @@ const Home = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={CommonStyles.headingText}>Hi, {userName} !</Text>
+        <Text style={styles.greeting}>Hi, {userName}!</Text>
         <CustomCalendarBar />
-        <DailyAffirmation />
+        <Carousel cards={[<DailyAffirmation />, <TodayProgress />]} />
         {isLoading ? (
           <Text style={{ color: '#999', marginTop: 20 }}>Loading...</Text>
         ) : habits.length === 0 ? (
@@ -59,5 +60,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 140,
+  },
+  greeting: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#1A1A1A",
+    marginTop: 10,
   },
 });

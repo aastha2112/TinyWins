@@ -28,7 +28,7 @@ if(isLoading){
       <Stack.Screen name="onboarding/SecondScreen" />
       <Stack.Screen name="onboarding/FinalScreen" />
       <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(tabs)" options={{ contentStyle: { backgroundColor: 'transparent' } }} />
       <Stack.Screen name="create-habit" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="edit-habit/[id]" options={{ presentation: 'modal', headerShown: false }} />
     </Stack>
