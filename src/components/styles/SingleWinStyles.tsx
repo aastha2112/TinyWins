@@ -43,7 +43,7 @@ export const SingleWinStyles = StyleSheet.create({
   dayDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 5,
     backgroundColor: '#D8D8D8',
     justifyContent: 'center',
     alignItems: 'center',
