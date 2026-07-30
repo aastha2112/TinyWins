@@ -28,13 +28,22 @@ const ChangePassword = () => {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const hint = getPasswordHint(newPswd);
+  const formatHint = getPasswordHint(newPswd);
+  const isSameAsCurrent = currentPswd.length > 0 && newPswd.length > 0 && currentPswd === newPswd;
+  const hint = formatHint.passed && isSameAsCurrent
+    ? { text: "Must be different from your current password", passed: false }
+    : formatHint;
 
   const handleChangePassword = async () => {
     setMessage(null);
 
     if (!currentPswd || !newPswd || !confirmPswd) {
       setMessage({ type: "error", text: "Please fill in all fields." });
+      return;
+    }
+
+    if (currentPswd === newPswd) {
+      setMessage({ type: "error", text: "New password must be different from your current password." });
       return;
     }
 
@@ -76,7 +85,7 @@ const ChangePassword = () => {
           <Pressable onPress={() => router.back()} hitSlop={8}>
             <Ionicons name="close" size={26} color="#1C1C1E" />
           </Pressable>
-          <Text style={styles.headerTitle}>Change Password</Text>
+          <Text style={styles.headerTitle}>Change password</Text>
           <View style={{ width: 26 }} />
         </View>
 
@@ -85,94 +94,95 @@ const ChangePassword = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.formCard}>
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Current Password</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter current password"
-                  placeholderTextColor="#C7C7CC"
-                  secureTextEntry={!showCurrent}
-                  value={currentPswd}
-                  onChangeText={setCurrentPswd}
-                />
-                <Pressable onPress={() => setShowCurrent((p) => !p)} hitSlop={8}>
-                  <Ionicons name={showCurrent ? "eye-off-outline" : "eye-outline"} size={20} color="#8E8E93" />
-                </Pressable>
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>New Password</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter new password"
-                  placeholderTextColor="#C7C7CC"
-                  secureTextEntry={!showNew}
-                  value={newPswd}
-                  onChangeText={setNewPswd}
-                />
-                <Pressable onPress={() => setShowNew((p) => !p)} hitSlop={8}>
-                  <Ionicons name={showNew ? "eye-off-outline" : "eye-outline"} size={20} color="#8E8E93" />
-                </Pressable>
-              </View>
-              {hint.text && (
-                <Text style={[styles.hint, hint.passed && styles.hintPassed]}>
-                  {hint.passed ? "✓ " : ""}{hint.text}
-                </Text>
-              )}
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Confirm New Password</Text>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Re-enter new password"
-                  placeholderTextColor="#C7C7CC"
-                  secureTextEntry={!showConfirm}
-                  value={confirmPswd}
-                  onChangeText={setConfirmPswd}
-                />
-                <Pressable onPress={() => setShowConfirm((p) => !p)} hitSlop={8}>
-                  <Ionicons name={showConfirm ? "eye-off-outline" : "eye-outline"} size={20} color="#8E8E93" />
-                </Pressable>
-              </View>
-            </View>
-
-            {message && (
-              <View style={[styles.messageBanner, message.type === "success" ? styles.successBanner : styles.errorBanner]}>
-                <Ionicons
-                  name={message.type === "success" ? "checkmark-circle" : "alert-circle"}
-                  size={18}
-                  color={message.type === "success" ? "#34C759" : "#FF3B30"}
-                />
-                <Text style={[styles.messageText, message.type === "success" ? styles.successText : styles.errorText]}>
-                  {message.text}
-                </Text>
-              </View>
-            )}
-
-            <Pressable
-              style={[styles.updateButton, submitting && styles.updateButtonDisabled]}
-              onPress={handleChangePassword}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator size="small" color="#FFF" />
-              ) : (
-                <Text style={styles.updateButtonText}>Update Password</Text>
-              )}
-            </Pressable>
-
-            {message?.type === "success" && (
-              <Pressable style={styles.doneButton} onPress={() => router.back()}>
-                <Text style={styles.doneButtonText}>Done</Text>
+          <View style={styles.field}>
+            <Text style={styles.label}>Current password</Text>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter current password"
+                placeholderTextColor="#C7C7CC"
+                secureTextEntry={!showCurrent}
+                value={currentPswd}
+                onChangeText={setCurrentPswd}
+              />
+              <Pressable onPress={() => setShowCurrent((p) => !p)} hitSlop={8}>
+                <Ionicons name={showCurrent ? "eye-off-outline" : "eye-outline"} size={20} color="#8E8E93" />
               </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>New password</Text>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter new password"
+                placeholderTextColor="#C7C7CC"
+                secureTextEntry={!showNew}
+                value={newPswd}
+                onChangeText={setNewPswd}
+              />
+              <Pressable onPress={() => setShowNew((p) => !p)} hitSlop={8}>
+                <Ionicons name={showNew ? "eye-off-outline" : "eye-outline"} size={20} color="#8E8E93" />
+              </Pressable>
+            </View>
+            {hint.text && (
+              <Text style={[styles.hint, hint.passed && styles.hintPassed]}>
+                {hint.passed ? "✓ " : ""}{hint.text}
+              </Text>
             )}
           </View>
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Confirm new password</Text>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                placeholder="Re-enter new password"
+                placeholderTextColor="#C7C7CC"
+                secureTextEntry={!showConfirm}
+                value={confirmPswd}
+                onChangeText={setConfirmPswd}
+              />
+              <Pressable onPress={() => setShowConfirm((p) => !p)} hitSlop={8}>
+                <Ionicons name={showConfirm ? "eye-off-outline" : "eye-outline"} size={20} color="#8E8E93" />
+              </Pressable>
+            </View>
+            {confirmPswd.length > 0 && newPswd !== confirmPswd && (
+              <Text style={[styles.hint, { color: "#FF3B30" }]}>Passwords don't match</Text>
+            )}
+          </View>
+
+          {message && (
+            <View style={[styles.messageBanner, message.type === "success" ? styles.successBanner : styles.errorBanner]}>
+              <Ionicons
+                name={message.type === "success" ? "checkmark-circle" : "alert-circle"}
+                size={18}
+                color={message.type === "success" ? "#34C759" : "#FF3B30"}
+              />
+              <Text style={[styles.messageText, message.type === "success" ? styles.successText : styles.errorText]}>
+                {message.text}
+              </Text>
+            </View>
+          )}
+
+          <Pressable
+            style={[styles.updateButton, submitting && styles.updateButtonDisabled]}
+            onPress={handleChangePassword}
+            disabled={submitting}
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color="#FFF" />
+            ) : (
+              <Text style={styles.updateButtonText}>Update password</Text>
+            )}
+          </Pressable>
+
+          {message?.type === "success" && (
+            <Pressable style={styles.doneButton} onPress={() => router.back()}>
+              <Text style={styles.doneButtonText}>Done</Text>
+            </Pressable>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -199,35 +209,34 @@ const styles = StyleSheet.create({
     color: "#1C1C1E",
   },
   scrollContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 35,
+    paddingTop: 60,
     paddingBottom: 60,
-    flexGrow: 1,
   },
-  formCard: {
-    backgroundColor: "#FAFAFC",
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 8,
+  description: {
+    fontSize: 14,
+    color: "#8E8E93",
+    lineHeight: 20,
+    marginBottom: 28,
+    marginTop: 4,
   },
-  fieldGroup: {
-    marginBottom: 16,
+  field: {
+    marginBottom: 24,
   },
   label: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "600",
     color: "#1C1C1E",
-    marginBottom: 6,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
+    marginBottom: 8,
   },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F8F9FA",
     borderRadius: 14,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "#F0F0F3",
+    borderColor: "#E8E8ED",
   },
   input: {
     flex: 1,
@@ -239,6 +248,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#8E8E93",
     marginTop: 6,
+    marginLeft: 2,
   },
   hintPassed: {
     color: "#34C759",
@@ -246,9 +256,9 @@ const styles = StyleSheet.create({
   messageBanner: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 12,
+    padding: 14,
+    borderRadius: 14,
+    marginBottom: 16,
   },
   successBanner: {
     backgroundColor: "#E8F8E8",
@@ -257,9 +267,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FDEAEA",
   },
   messageText: {
-    fontSize: 13,
-    fontWeight: "600",
-    marginLeft: 8,
+    fontSize: 14,
+    fontWeight: "500",
+    marginLeft: 10,
     flex: 1,
   },
   successText: {
@@ -271,25 +281,37 @@ const styles = StyleSheet.create({
   updateButton: {
     backgroundColor: "#000000",
     borderRadius: 999,
-    paddingVertical: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 40,
+    marginTop: 15,
     alignItems: "center",
+    alignSelf: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 6,
   },
   updateButtonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
   updateButtonText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   doneButton: {
-    marginTop: 10,
+    marginTop: 14,
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 40,
+    alignSelf: "center",
+    backgroundColor: "#F2F2F7",
+    borderRadius: 999,
   },
   doneButtonText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "600",
-    color: "#007AFF",
+    color: "#1C1C1E",
   },
 });
