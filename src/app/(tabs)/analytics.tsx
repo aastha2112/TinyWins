@@ -1,32 +1,33 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   ScrollView,
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   ActivityIndicator,
+  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useHabits } from "@/context/HabitsContext";
 import { authService } from "@/services/authService";
 import { analyticsService } from "@/services/analyticsService";
+import Svg, { Rect, Line, Text as SvgText } from "react-native-svg";
 
-type TabType = "Today" | "Weekly" | "Overall";
+const screenWidth = Dimensions.get("window").width;
+const CHART_WIDTH = screenWidth - 40;
+const CHART_HEIGHT = 160;
+const BAR_WIDTH = 28;
+const BAR_GAP = (CHART_WIDTH - 7 * BAR_WIDTH) / 8;
 
 const Analytics = () => {
   const { habits } = useHabits();
-  console.log("user habits", habits);
-  const [activeTab, setActiveTab] = useState<TabType>("Today");
-  const [points, setPoints] = useState<number | null>(null);
-
-  const [analyticsData, setAnalyticsData] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [points, setPoints] = React.useState<number | null>(null);
+  const [analyticsData, setAnalyticsData] = React.useState<any>(null);
+  const [loading, setLoading] = React.useState<boolean>(true);
 
   useEffect(() => {
     setLoading(true);
-
     Promise.all([
       authService
         .getMe()
@@ -36,12 +37,49 @@ const Analytics = () => {
         .getAnalytics()
         .then((data) => setAnalyticsData(data))
         .catch(() => {}),
-    ]).finally(() => {
-      setLoading(false);
-    });
+    ]).finally(() => setLoading(false));
   }, [habits]);
 
-  const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const overallStats = analyticsData?.overall || {
+    bestCurrentStreak: 0,
+    overallLongestStreak: 0,
+    totalWins: 0,
+  };
+
+  const chartData = useMemo(() => {
+    const calendars = analyticsData?.overall?.habitsCalendar || [];
+    if (calendars.length === 0) return [];
+
+    const today = new Date();
+    const days: { label: string; count: number; total: number }[] = [];
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const dateStr = `${year}-${month}-${day}`;
+
+      const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const label = dayLabels[d.getDay()];
+
+      let count = 0;
+      let total = 0;
+      calendars.forEach((habit: any) => {
+        const entry = (habit.calendarHistory || []).find(
+          (e: any) => e.date === dateStr
+        );
+        if (entry) {
+          total++;
+          if (entry.completed) count++;
+        }
+      });
+
+      days.push({ label, count, total });
+    }
+    return days;
+  }, [analyticsData]);
 
   if (loading) {
     return (
@@ -51,227 +89,148 @@ const Analytics = () => {
     );
   }
 
-  const todayStats = analyticsData?.today || {
-    completedCount: 0,
-    totalCount: 0,
-    empatheticMessage: "Every step counts! 🌱",
-    habits: [],
-  };
-  const weeklyStats = analyticsData?.weekly || [];
-  const overallStats = analyticsData?.overall || {
-    bestCurrentStreak: 0,
-    overallLongestStreak: 0,
-    totalWins: 0,
-  };
+  const maxCount = Math.max(...chartData.map((d) => d.count), 1);
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.tabContainer}>
-        {(["Today", "Weekly", "Overall"] as TabType[]).map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            style={[
-              styles.tabButton,
-              activeTab === tab && styles.activeTabButton,
-            ]}
-            onPress={() => setActiveTab(tab)}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === tab && styles.activeTabText,
-              ]}
-            >
-              {tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <Text style={styles.headerTitle}>Your Growth</Text>
 
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* --- TODAY VIEW --- */}
-        {activeTab === "Today" && (
-          <View style={styles.fullWidth}>
-            {todayStats.habits.length === 0 ? (
-              <View style={{ alignItems: 'center', paddingTop: 60 }}>
-                <View style={{ width: 100, height: 100, borderRadius: 24, backgroundColor: '#F2F2F7', justifyContent: 'center', alignItems: 'center', marginBottom: 16 }}>
-                  <Ionicons name="leaf-outline" size={44} color="#C9C9C9" />
-                </View>
-                <Text style={{ fontSize: 17, fontWeight: '700', color: '#222', textAlign: 'center' }}>
-                  Today is a fresh page
-                </Text>
-                <Text style={{ fontSize: 13, color: '#8E8E93', textAlign: 'center', marginTop: 6, lineHeight: 18, paddingHorizontal: 20 }}>
-                  No habits yet, and that's completely okay. One small action is enough to begin.
-                </Text>
-              </View>
-            ) : (
-              todayStats.habits.map((habit: any) => (
-                <View key={habit.id} style={styles.habitCard}>
-                  <View
-                    style={[
-                      styles.habitIconWrap,
-                      { backgroundColor: habit.color ?? "#FAFAFC" },
-                    ]}
-                  >
-                    <Text style={{ fontSize: 18 }}>{habit.icon || "🎯"}</Text>
-                  </View>
-                  <Text style={styles.habitTitle}>{habit.title}</Text>
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={24}
-                    color={habit.completed ? "#4CD964" : "#E5E5EA"}
-                  />
-                </View>
-              ))
-            )}
+        {habits.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIconWrap}>
+              <Ionicons name="analytics-outline" size={44} color="#C9C9C9" />
+            </View>
+            <Text style={styles.emptyTitle}>
+              Insights start with action
+            </Text>
+            <Text style={styles.emptySub}>
+              Create a habit and start logging your tiny wins. Over time, you'll
+              see beautiful patterns of progress emerge.
+            </Text>
           </View>
-        )}
-
-        {/* --- WEEKLY VIEW --- */}
-        {activeTab === "Weekly" && (
-          <View style={styles.fullWidth}>
-            {weeklyStats.length === 0 ? (
-              <View style={{ alignItems: 'center', paddingTop: 60 }}>
-                <View style={{ width: 100, height: 100, borderRadius: 24, backgroundColor: '#F2F2F7', justifyContent: 'center', alignItems: 'center', marginBottom: 16 }}>
-                  <Ionicons name="calendar-outline" size={44} color="#C9C9C9" />
-                </View>
-                <Text style={{ fontSize: 17, fontWeight: '700', color: '#222', textAlign: 'center' }}>
-                  Your week is waiting for its first tiny win
+        ) : (
+          <>
+            {overallStats.bestCurrentStreak >= 1 && (
+              <View style={styles.fireWrapper}>
+                <Ionicons name="flame" size={80} color="#FF7A45" />
+                <Text style={styles.streakNumber}>
+                  {overallStats.bestCurrentStreak}
                 </Text>
-                <Text style={{ fontSize: 13, color: '#8E8E93', textAlign: 'center', marginTop: 6, lineHeight: 18, paddingHorizontal: 20 }}>
-                  When you complete habits, you'll see moments of progress appear here, one day at a time.
-                </Text>
+                <Text style={styles.streakLabel}>Current Streak</Text>
               </View>
-            ) : (
-              weeklyStats.map((habit: any) => (
-                <View key={habit.id} style={styles.weeklyHabitRow}>
-                  <View style={styles.weeklyHabitHeader}>
-                    <View
-                      style={[
-                        styles.miniIconWrap,
-                        { backgroundColor: habit.color ?? "#E5E5EA" },
-                      ]}
-                    >
-                      <Text style={{ fontSize: 14 }}>{habit.icon || "⭐️"}</Text>
-                    </View>
-                    <Text style={styles.weeklyHabitTitle} numberOfLines={1}>
-                      {habit.title}
-                    </Text>
-                  </View>
+            )}
 
-                  <View style={styles.weekBubbleRow}>
-                    {daysOfWeek.map((day) => {
-                      const dayHistory = habit.history?.[day] || {
-                        isScheduled: false,
-                        status: "PENDING",
-                      };
+            <View style={styles.statsRow}>
+              <View style={styles.statBox}>
+                <Text style={styles.statValue}>{points ?? "—"}</Text>
+                <Text style={styles.statLabel}>Points</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statBox}>
+                <Text style={styles.statValue}>
+                  {overallStats.overallLongestStreak}
+                </Text>
+                <Text style={styles.statLabel}>Longest Streak</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statBox}>
+                <Text style={styles.statValue}>{overallStats.totalWins}</Text>
+                <Text style={styles.statLabel}>Total Wins</Text>
+              </View>
+            </View>
 
-                      let bubbleColor = "#E5E5EA";
-                      let iconName: any = null;
-
-                      if (dayHistory.status === "COMPLETED") {
-                        bubbleColor = habit.color || "#4CD964";
-                        iconName = "checkmark";
-                      } else if (dayHistory.status === "MISSED") {
-                        bubbleColor = "#F2F2F7";
-                      }
-
+            <View style={styles.chartCard}>
+              <Text style={styles.chartTitle}>Weekly Trend</Text>
+              <Text style={styles.chartSub}>
+                Habits completed each day this week
+              </Text>
+              {chartData.length > 0 && (
+                <View style={styles.chartWrapper}>
+                  <Svg
+                    width={CHART_WIDTH}
+                    height={CHART_HEIGHT}
+                    viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+                  >
+                    {[0.25, 0.5, 0.75, 1].map((frac) => {
+                      const y = CHART_HEIGHT - 30 - frac * (CHART_HEIGHT - 50);
                       return (
-                        <View key={day} style={styles.dayBubbleContainer}>
-                          <Text style={styles.dayLabelText}>{day}</Text>
-                          <View
-                            style={[
-                              styles.statusBubble,
-                              { backgroundColor: bubbleColor },
-                            ]}
-                          >
-                            {iconName && (
-                              <Ionicons
-                                name={iconName}
-                                size={12}
-                                color="#fff"
-                              />
-                            )}
-                          </View>
-                        </View>
+                        <Line
+                          key={frac}
+                          x1={0}
+                          y1={y}
+                          x2={CHART_WIDTH}
+                          y2={y}
+                          stroke="#F0F0F3"
+                          strokeWidth={1}
+                        />
                       );
                     })}
-                  </View>
+                    {chartData.map((day, i) => {
+                      const barHeight =
+                        day.count > 0
+                          ? ((day.count / maxCount) * (CHART_HEIGHT - 60))
+                          : 4;
+                      const x = BAR_GAP + i * (BAR_WIDTH + BAR_GAP);
+                      const y = CHART_HEIGHT - 30 - barHeight;
+                      return (
+                        <Rect
+                          key={day.label}
+                          x={x}
+                          y={y}
+                          width={BAR_WIDTH}
+                          height={barHeight}
+                          rx={6}
+                          fill={day.count > 0 ? "#FF7A45" : "#F0F0F3"}
+                        />
+                      );
+                    })}
+                    {chartData.map((day, i) => {
+                      const x = BAR_GAP + i * (BAR_WIDTH + BAR_GAP);
+                      return (
+                        <SvgText
+                          key={`label-${day.label}`}
+                          x={x + BAR_WIDTH / 2}
+                          y={CHART_HEIGHT - 8}
+                          fontSize={11}
+                          fill="#8E8E93"
+                          textAnchor="middle"
+                          fontWeight="500"
+                        >
+                          {day.label}
+                        </SvgText>
+                      );
+                    })}
+                    {chartData.map((day, i) => {
+                      if (day.count === 0) return null;
+                      const barHeight =
+                        ((day.count / maxCount) * (CHART_HEIGHT - 60));
+                      const x = BAR_GAP + i * (BAR_WIDTH + BAR_GAP);
+                      const y = CHART_HEIGHT - 30 - barHeight - 16;
+                      return (
+                        <SvgText
+                          key={`value-${day.label}`}
+                          x={x + BAR_WIDTH / 2}
+                          y={y}
+                          fontSize={12}
+                          fill="#1C1C1E"
+                          textAnchor="middle"
+                          fontWeight="700"
+                        >
+                          {day.count}
+                        </SvgText>
+                      );
+                    })}
+                  </Svg>
                 </View>
-              ))
-            )}
-          </View>
-        )}
+              )}
+            </View>
 
-        {/* --- OVERALL VIEW --- */}
-        {activeTab === "Overall" && (
-          <View style={styles.fullWidth}>
-            {habits.length === 0 ? (
-              <View style={{ alignItems: 'center', paddingTop: 60 }}>
-                <View style={{ width: 100, height: 100, borderRadius: 24, backgroundColor: '#F2F2F7', justifyContent: 'center', alignItems: 'center', marginBottom: 16 }}>
-                  <Ionicons name="trophy-outline" size={44} color="#C9C9C9" />
-                </View>
-                <Text style={{ fontSize: 17, fontWeight: '700', color: '#222', textAlign: 'center' }}>
-                  Every journey starts with a single tiny win
-                </Text>
-                <Text style={{ fontSize: 13, color: '#8E8E93', textAlign: 'center', marginTop: 6, lineHeight: 18, paddingHorizontal: 20 }}>
-                  Create your first habit, and we'll begin building a gentle picture of your progress over time.
-                </Text>
-              </View>
-            ) : (
-              <>
-                {overallStats.bestCurrentStreak >= 1 && (
-                  <View style={styles.fireWrapper}>
-                    <Ionicons name="flame" size={80} color="#FF7A45" />
-                    <Text style={styles.streakNumber}>{overallStats.bestCurrentStreak}</Text>
-                    <Text style={styles.streakLabel}>Current Streak</Text>
-                  </View>
-                )}
 
-                <View style={styles.statsRow}>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statValue}>{points ?? "—"}</Text>
-                    <Text style={styles.statLabel}>Points</Text>
-                  </View>
-                  <View style={styles.statDivider} />
-                  <View style={styles.statBox}>
-                    <Text style={styles.statValue}>{overallStats.overallLongestStreak}</Text>
-                    <Text style={styles.statLabel}>Longest Streak</Text>
-                  </View>
-                  <View style={styles.statDivider} />
-                  <View style={styles.statBox}>
-                    <Text style={styles.statValue}>{overallStats.totalWins}</Text>
-                    <Text style={styles.statLabel}>Total Wins</Text>
-                  </View>
-                </View>
-
-                {(analyticsData?.overall?.habitsCalendar || []).length > 0 && (
-                  (analyticsData?.overall?.habitsCalendar || []).map((habit: any) => (
-                    <View key={habit.id} style={styles.calendarCard}>
-                      <View style={styles.calendarHeader}>
-                        <View style={[styles.miniIconWrap, { backgroundColor: habit.color ?? "#E5E5EA" }]}>
-                          <Text style={{ fontSize: 13 }}>{habit.icon || "⭐️"}</Text>
-                        </View>
-                        <Text style={styles.calendarHabitTitle}>{habit.title}</Text>
-                      </View>
-                      <View style={styles.gridContainer}>
-                        {(habit.calendarHistory || []).map((day: any) => (
-                          <View
-                            key={day.date}
-                            style={[styles.calendarDot, { backgroundColor: day.completed ? habit.color || "#4CD964" : "#E5E5EA" }]}
-                          />
-                        ))}
-                      </View>
-                      <Text style={styles.calendarFooterText}>Showing active log history (Past 30 Days)</Text>
-                    </View>
-                  ))
-                )}
-              </>
-            )}
-          </View>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -281,192 +240,88 @@ const Analytics = () => {
 export default Analytics;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1},
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
   centered: { justifyContent: "center", alignItems: "center" },
-  container: { alignItems: "center", paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
-  fullWidth: { width: "100%" },
-  tabContainer: {
-    flexDirection: "row",
-    backgroundColor: "#F2F2F7",
-    borderRadius: 12,
-    padding: 4,
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#1A1A1A",
+    marginTop: 10,
     marginHorizontal: 20,
-    marginTop: 10,
-    marginBottom: 15,
   },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 8,
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+    flexGrow: 1,
   },
-  activeTabButton: {
-    backgroundColor: "#FFF",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  tabText: { fontSize: 14, fontWeight: "600", color: "#8E8E93" },
-  activeTabText: { color: "#1C1C1E" },
-  donutCard: {
-    backgroundColor: "#FDF6F0",
-    borderRadius: 20,
-    padding: 20,
-    alignItems: "center",
-    width: "100%",
-    marginBottom: 20,
-  },
-  circleProgressDummy: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    borderWidth: 6,
-    borderColor: "#FFD3B6",
+
+  // Empty
+  emptyState: { alignItems: "center", paddingTop: 80 },
+  emptyIconWrap: {
+    width: 100,
+    height: 100,
+    borderRadius: 24,
+    backgroundColor: "#F2F2F7",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 16,
   },
-  donutValue: { fontSize: 24, fontWeight: "800", color: "#222" },
-  donutSubText: { fontSize: 11, color: "#8A8A8F", fontWeight: "500" },
-  empatheticMessage: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    lineHeight: 20,
-    fontWeight: "500",
-    paddingHorizontal: 10,
-  },
-  sectionTitle: {
-    fontSize: 16,
+  emptyTitle: {
+    fontSize: 17,
     fontWeight: "700",
-    color: "#1C1C1E",
-    marginVertical: 12,
-  },
-  emptyText: {
-    color: "#999",
+    color: "#222",
     textAlign: "center",
-    marginTop: 10,
-    lineHeight: 18,
   },
-  habitCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FAFAFC",
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 10,
-  },
-  habitIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  habitTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: "#1C1C1E" },
-  weeklyHabitRow: {
-    backgroundColor: "#FAFAFC",
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-  },
-  weeklyHabitHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  miniIconWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 8,
-  },
-  weeklyHabitTitle: { fontSize: 14, fontWeight: "600", color: "#1C1C1E" },
-  weekBubbleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  dayBubbleContainer: { alignItems: "center" },
-  dayLabelText: {
-    fontSize: 11,
+  emptySub: {
+    fontSize: 13,
     color: "#8E8E93",
-    marginBottom: 4,
-    fontWeight: "500",
+    textAlign: "center",
+    marginTop: 6,
+    lineHeight: 18,
+    paddingHorizontal: 20,
   },
-  statusBubble: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+
+  // Streak
   fireWrapper: { alignItems: "center", marginVertical: 15 },
   streakNumber: { fontSize: 48, fontWeight: "800", color: "#1C1C1E" },
   streakLabel: { fontSize: 13, color: "#8E8E93", fontWeight: "600" },
+
+  // Stats
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FAFAFC",
     borderRadius: 16,
     paddingVertical: 16,
-    marginTop: 10,
+    marginBottom: 20,
   },
   statBox: { flex: 1, alignItems: "center" },
   statDivider: { width: 1, height: 24, backgroundColor: "#E5E5EA" },
   statValue: { fontSize: 18, fontWeight: "700", color: "#1C1C1E" },
   statLabel: { fontSize: 12, color: "#8E8E93", marginTop: 2 },
-  awardCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFF9E6",
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 15,
-    borderWidth: 1,
-    borderColor: "#FFEAA7",
-  },
-  awardTitle: { fontSize: 14, fontWeight: "700", color: "#D4AF37" },
-  awardSub: { fontSize: 12, color: "#7F6D2B", marginTop: 4, lineHeight: 16 },
-  calendarCard: {
+
+  // Chart
+  chartCard: {
     backgroundColor: "#FAFAFC",
     borderRadius: 16,
     padding: 16,
-    marginBottom: 12,
+    marginBottom: 20,
     width: "100%",
   },
-  calendarHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  calendarHabitTitle: {
-    fontSize: 14,
+  chartTitle: {
+    fontSize: 16,
     fontWeight: "700",
     color: "#1C1C1E",
-    marginLeft: 4,
+    marginBottom: 2,
   },
-  gridContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    justifyContent: "flex-start",
-    paddingVertical: 4,
-  },
-  calendarDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-  },
-  calendarFooterText: {
-    fontSize: 10,
+  chartSub: {
+    fontSize: 12,
     color: "#8E8E93",
-    marginTop: 8,
-    textAlign: "right",
+    marginBottom: 12,
   },
+  chartWrapper: {
+    alignItems: "center",
+  },
+
+
 });
