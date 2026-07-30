@@ -31,6 +31,7 @@ if(isLoading){
       <Stack.Screen name="(tabs)" options={{ contentStyle: { backgroundColor: 'transparent' } }} />
       <Stack.Screen name="create-habit" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="edit-habit/[id]" options={{ presentation: 'modal', headerShown: false }} />
+      <Stack.Screen name="change-password" options={{ presentation: 'modal', headerShown: false }} />
     </Stack>
   );
 }

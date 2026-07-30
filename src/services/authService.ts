@@ -34,5 +34,12 @@ export const authService =  {
 
     async getMe() {
         return await apiClient('/auth/me')
+      },
+
+    async changePassword(payload: { currentPassword: string; newPassword: string }) {
+        return await apiClient('/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        })
       }
 }
