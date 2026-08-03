@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "800",
     color: "#1A1A1A",
-    marginTop: 2,
+    marginTop: 0,
   },
 });
