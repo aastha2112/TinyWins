@@ -14,7 +14,7 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://REPLACE_WITH_RENDER_URL.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://tinywins-api.onrender.com"
       }
     }
   },
