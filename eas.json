@@ -12,10 +12,22 @@
       "distribution": "internal"
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://REPLACE_WITH_RENDER_URL.onrender.com"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appleAppId": "com.aastha.tinywins",
+        "ascAppId": "YOUR_APP_STORE_CONNECT_ID"
+      },
+      "android": {
+        "serviceAccountKeyPath": "google-service-account.json",
+        "track": "internal"
+      }
+    }
   }
 }
