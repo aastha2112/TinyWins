@@ -9,7 +9,10 @@
       "distribution": "internal"
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://tinywins-api.onrender.com"
+      }
     },
     "production": {
       "autoIncrement": true,
@@ -19,15 +22,6 @@
     }
   },
   "submit": {
-    "production": {
-      "ios": {
-        "appleAppId": "com.aastha.tinywins",
-        "ascAppId": "YOUR_APP_STORE_CONNECT_ID"
-      },
-      "android": {
-        "serviceAccountKeyPath": "google-service-account.json",
-        "track": "internal"
-      }
-    }
+    "production": {}
   }
 }
