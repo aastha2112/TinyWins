@@ -33,13 +33,14 @@ const HabitProvider = ({children}: {children: React.ReactNode})=>{
     const [todaysWins, setTodaysWins] = useState<string[]>([])
     const { isAuthenticated, isLoading: authLoading } = useAuth()
 
+    const toLocalDateString = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
     useEffect(() => {
       if (authLoading) return
       if (!isAuthenticated) return
       fetchHabits()
-      const now = new Date()
-      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-      getTodaysWins(today)
+      getTodaysWins(toLocalDateString(new Date()))
       }, [authLoading, isAuthenticated])
 
     //fetch habits
@@ -108,11 +109,21 @@ const HabitProvider = ({children}: {children: React.ReactNode})=>{
     // toggleWin
     const toggleHabitToday= async (habitId: string)=>{
         try {
-            const response = await winsService.toggleWin({habitId})
+            const response = await winsService.toggleWin({habitId, date: toLocalDateString(new Date())})
             if(response.completed){
                 setTodaysWins(prev => [...prev, habitId])
+                setHabits(prev => prev.map((habit: any) =>
+                    habit.id === habitId
+                        ? {...habit, currentStreak: response.currentStreak ?? habit.currentStreak, longestStreak: response.longestStreak ?? habit.longestStreak, totalWins: (habit.totalWins ?? 0) + 1}
+                        : habit
+                ))
             }else{
                 setTodaysWins(prev => prev.filter(id => id !== habitId))
+                setHabits(prev => prev.map((habit: any) =>
+                    habit.id === habitId
+                        ? {...habit, currentStreak: response.currentStreak ?? habit.currentStreak, totalWins: Math.max(0, (habit.totalWins ?? 0) - 1)}
+                        : habit
+                ))
             }
         } catch (error) {
             console.log("Couldn't complete habit!", error)

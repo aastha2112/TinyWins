@@ -21,7 +21,7 @@ const BAR_WIDTH = 28;
 const BAR_GAP = (CHART_WIDTH - 7 * BAR_WIDTH) / 8;
 
 const Analytics = () => {
-  const { habits } = useHabits();
+  const { habits, todaysWins } = useHabits();
   const [points, setPoints] = React.useState<number | null>(null);
   const [analyticsData, setAnalyticsData] = React.useState<any>(null);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -38,7 +38,7 @@ const Analytics = () => {
         .then((data) => setAnalyticsData(data))
         .catch(() => {}),
     ]).finally(() => setLoading(false));
-  }, [habits]);
+  }, [habits, todaysWins]);
 
   const overallStats = analyticsData?.overall || {
     bestCurrentStreak: 0,

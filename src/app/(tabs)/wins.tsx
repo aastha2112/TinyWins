@@ -33,7 +33,7 @@ const Wins = () => {
       .then((data) => setAnalyticsData(data))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [habits]);
+  }, [habits, todaysWins]);
 
   if (loading) {
     return (
