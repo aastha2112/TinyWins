@@ -4,9 +4,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
+import { useAppModal } from "@/context/ModalContext";
 
 const Login = () => {
   const [loading, setLoading] = useState(false)
@@ -17,6 +18,7 @@ const Login = () => {
   });
   const router = useRouter();
   const {login} = useAuth()
+  const { showSuccess, showError } = useAppModal()
 
   const handleLogin = async()=>{
     setLoading(true)
@@ -27,10 +29,10 @@ const Login = () => {
       }
       const data = await authService.login(payload)
       await login(data.access_token, data.user)
-      Alert.alert('Welcome back!')
+      showSuccess('Good to see you again. One small win at a time!', 'Welcome back!')
       router.push('/(tabs)/home')
     }catch (err){
-      Alert.alert('Login Failed', String(err))
+      showError(err, 'Couldn\'t log you in')
       console.log(err, 'Login not working')
     }finally{
       setLoading(false)

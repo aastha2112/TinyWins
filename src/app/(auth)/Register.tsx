@@ -4,9 +4,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/AuthContext";
+import { useAppModal } from "@/context/ModalContext";
 
 const Register = () => {
   const [loading, setLoading] = useState(false)
@@ -20,6 +21,7 @@ const Register = () => {
   });
   const router = useRouter();
   const {register} = useAuth()
+  const { showSuccess, showError } = useAppModal()
 
   const hint = getPasswordHint(user.password)
   const emailValid = user.email.length === 0 || validateEmail(user.email)
@@ -30,23 +32,23 @@ const Register = () => {
     setLoading(true)
     try{
       if(user.password !== user.confirmed){
-        Alert.alert("Passwords don't match")
+        showError('Please make sure both passwords are the same.', 'Passwords don\'t match')
         return
       }
       if(!isPasswordValid(user.password)){
-        Alert.alert("Password doesn't meet the requirements")
+        showError('Your password needs a few more elements to keep your account safe.', 'Password needs work')
         return
       }
       if(!validateEmail(user.email)){
-        Alert.alert("Please enter a valid email address")
+        showError('Please double-check the email address you entered.', 'Invalid email')
         return
       }
       await register(user.email, user.password, user.name)
-      Alert.alert('Welcome aboard!')
+      showSuccess('Welcome aboard! Your tiny wins journey starts now.', 'Account created')
       await router.push('/(tabs)/home')
     }catch (err){
       console.log(err, 'Register not working')
-      Alert.alert('Signup Failed', String(err))
+      showError(err, 'Couldn\'t create your account')
     }finally{
       setLoading(false)
     }

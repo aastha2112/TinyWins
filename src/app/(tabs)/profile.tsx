@@ -1,5 +1,4 @@
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,23 +9,24 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "expo-router";
+import { useAppModal } from "@/context/ModalContext";
 
 const Profile = () => {
   const { user, logout } = useAuth();
+  const { confirm } = useAppModal();
   const router = useRouter();
 
   const handleLogout = () => {
-    Alert.alert("Log out?", "You'll need to log in again to access your tiny steps.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Log out",
-        style: "destructive",
-        onPress: async () => {
-          await logout();
-          router.replace("/");
-        },
+    confirm({
+      title: "Log out?",
+      message: "You'll need to log in again to access your tiny steps.",
+      confirmText: "Log out",
+      destructive: false,
+      onConfirm: async () => {
+        await logout();
+        router.replace("/");
       },
-    ]);
+    });
   };
 
   return (

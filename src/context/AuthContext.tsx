@@ -3,7 +3,7 @@ import { User } from "@/types/auth.types";
 import { decodeToken } from "@/utils/decodeToken";
 import { tokenStorage } from "@/utils/tokenStorage";
 import { createContext, useContext, useEffect, useState } from "react";
-import { Alert } from "react-native";
+import { useAppModal } from "./ModalContext";
 
 export const AuthContext = createContext<{
   user: User | null;
@@ -23,6 +23,7 @@ export const AuthContext = createContext<{
   register: async () => {},
 });
 const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const { showError } = useAppModal();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -53,7 +54,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setIsAuthenticated(true);
     } catch (err) {
       console.log(err, "Login not working");
-      Alert.alert("Login Failed !!", String(err));
+      showError(err, "Couldn't save your session");
     } finally {
       setIsLoading(false);
     }

@@ -7,8 +7,9 @@ import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAppModal } from '@/context/ModalContext'
 
 const DAYS = [
   { label: 'M', value: 1 },
@@ -25,6 +26,7 @@ const ICONS = ['💧', '🏃', '📚', '🧘', '💪', '🎨', '🥗', '🎵', '
 const CreateHabitForm = () => {
   const router = useRouter()
   const { createHabit } = useHabits()
+  const { showSuccess, showError } = useAppModal()
 
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
@@ -41,7 +43,7 @@ const CreateHabitForm = () => {
 
   const handleSubmit = async () => {
     if (!title.trim()) {
-      Alert.alert('Give your habit a name first!')
+      showError('Give your habit a name first, then we can get started!', 'Name required')
       return
     }
     setSubmitting(true)
@@ -53,9 +55,10 @@ const CreateHabitForm = () => {
         color: selectedColor,
         frequency: selectedDays.length ? selectedDays : [0, 1, 2, 3, 4, 5, 6],
       })
+      showSuccess('Your new habit is ready. Let\'s make it a tiny win!', 'Habit created')
       router.back()
     } catch (err) {
-      Alert.alert("Couldn't create habit", String(err))
+      showError(err, 'Couldn\'t create habit')
     } finally {
       setSubmitting(false)
     }

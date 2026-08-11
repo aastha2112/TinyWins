@@ -7,8 +7,9 @@ import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import React, { useEffect, useState } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAppModal } from '@/context/ModalContext'
 
 const DAYS = [
   { label: 'M', value: 1 },
@@ -26,6 +27,7 @@ const EditHabitForm = () => {
   const router = useRouter()
   const { id } = useLocalSearchParams<{ id: string }>()
   const { habits, updateHabit, deleteHabit } = useHabits()
+  const { showSuccess, showError, confirm } = useAppModal()
 
   const habit = habits.find((h) => h.id === id)
 
@@ -54,7 +56,7 @@ const EditHabitForm = () => {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert('Give your habit a name first!')
+      showError('Give your habit a name first, then we can get started!', 'Name required')
       return
     }
     if (!id) return
@@ -67,31 +69,32 @@ const EditHabitForm = () => {
         color: selectedColor,
         frequency: selectedDays.length ? selectedDays : [0, 1, 2, 3, 4, 5, 6],
       })
+      showSuccess('Your habit has been updated.', 'Changes saved')
       router.back()
     } catch (err) {
-      Alert.alert("Couldn't update habit", String(err))
+      showError(err, 'Couldn\'t update habit')
     } finally {
       setSubmitting(false)
     }
   }
 
   const handleDelete = () => {
-    Alert.alert('Delete this habit?', 'Your past history stays intact.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          if (!id) return
-          try {
-            await deleteHabit(id)
-            router.back()
-          } catch (err) {
-            Alert.alert("Couldn't delete habit", String(err))
-          }
-        },
+    confirm({
+      title: 'Delete this habit?',
+      message: 'Your past history stays intact.',
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        if (!id) return
+        try {
+          await deleteHabit(id)
+          showSuccess('Habit removed. Be kind to yourself — new starts are okay.', 'Habit deleted')
+          router.back()
+        } catch (err) {
+          showError(err, 'Couldn\'t delete habit')
+        }
       },
-    ])
+    })
   }
 
   if (!habit) {
