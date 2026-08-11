@@ -1,38 +1,40 @@
-import { useState } from 'react';
-import { Text, View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
 import { CommonStyles } from '../styles/CommonStyles';
 
 const CustomCalendarBar = () => {
   const date = new Date();
-  
+
   const dayArr = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const dayToday = dayArr[date.getDay()]; 
+  const dayToday = dayArr[date.getDay()];
   const dateToday = date.getDate();
-  
+
   const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const presentMonth = fullMonths[date.getMonth()];
 
   const year = date.getFullYear();
 
-  const [selectedDate, setSelectedDate] = useState(dateToday);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   const getWeekDays = (referenceDate: Date) => {
     const dayOfWeek = referenceDate.getDay();
     const distanceToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    
+
     const startOfWeek = new Date(referenceDate);
     startOfWeek.setDate(referenceDate.getDate() + distanceToMonday);
-    
+    startOfWeek.setHours(0, 0, 0, 0);
+
     const days = [];
     const weekHeaderNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     for (let i = 0; i < 7; i++) {
       const nextDay = new Date(startOfWeek);
       nextDay.setDate(startOfWeek.getDate() + i);
-      
+
       days.push({
         dayName: weekHeaderNames[i],
         dayNumber: nextDay.getDate(),
+        date: new Date(nextDay),
       });
     }
     return days;
@@ -48,26 +50,23 @@ const CustomCalendarBar = () => {
 
       <View style={styles.calendarRow}>
         {weekDays.map((item, index) => {
-
-          const isSelected = item.dayNumber === selectedDate;
+          const isToday = item.date.getTime() === today.getTime();
 
           return (
-            <TouchableOpacity
+            <View
               key={index}
-              onPress={() => setSelectedDate(item.dayNumber)}
               style={styles.dayColumn}
-              activeOpacity={0.8}
             >
-              <Text style={[styles.dayLabel, isSelected && styles.activeDayLabel]}>
+              <Text style={[styles.dayLabel, isToday && styles.todayDayLabel]}>
                 {item.dayName}
               </Text>
 
-              <View style={[styles.dateCircle, isSelected && styles.activeDateCircle]}>
-                <Text style={[styles.dateNumber, isSelected && styles.activeDateNumber]}>
+              <View style={[styles.dateCircle, isToday && styles.todayDateCircle]}>
+                <Text style={[styles.dateNumber, isToday && styles.todayDateNumber]}>
                   {item.dayNumber}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </View>
           );
         })}
       </View>
@@ -97,7 +96,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     fontWeight: '500',
   },
-  activeDayLabel: {
+  todayDayLabel: {
     color: '#000000',
     fontWeight: '700',
   },
@@ -114,7 +113,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 1,
   },
-  activeDateCircle: {
+  todayDateCircle: {
     backgroundColor: '#232528',
     elevation: 3,
   },
@@ -123,7 +122,7 @@ const styles = StyleSheet.create({
     color: '#1C1C1E',
     fontWeight: '600',
   },
-  activeDateNumber: {
+  todayDateNumber: {
     color: '#FFFFFF',
   },
 });
