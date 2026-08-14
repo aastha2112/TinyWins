@@ -1,6 +1,7 @@
 import { authService } from "@/services/authService";
 import { User } from "@/types/auth.types";
 import { decodeToken } from "@/utils/decodeToken";
+import { onboardingStorage } from "@/utils/onboardingStorage";
 import { tokenStorage } from "@/utils/tokenStorage";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useAppModal } from "./ModalContext";
@@ -61,6 +62,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = async () => {
+    if (user?.id) await onboardingStorage.clear(user.id);
     await tokenStorage.deleteToken();
     setUser(null);
     setToken(null);

@@ -21,7 +21,7 @@ const Register = () => {
   });
   const router = useRouter();
   const {register} = useAuth()
-  const { showSuccess, showError } = useAppModal()
+  const { showError } = useAppModal()
 
   const hint = getPasswordHint(user.password)
   const emailValid = user.email.length === 0 || validateEmail(user.email)
@@ -44,8 +44,7 @@ const Register = () => {
         return
       }
       await register(user.email, user.password, user.name)
-      showSuccess('Welcome aboard! Your tiny wins journey starts now.', 'Account created')
-      await router.push('/(tabs)/home')
+      await router.push('/onboarding/questions')
     }catch (err){
       console.log(err, 'Register not working')
       showError(err, 'Couldn\'t create your account')
