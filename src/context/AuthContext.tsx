@@ -13,6 +13,7 @@ export const AuthContext = createContext<{
   isAuthenticated: boolean;
   login: (token: string, user: User) => void;
   logout: () => void;
+  updateUser: (patch: Partial<User>) => void;
   register: (email: string, password: string, name?: string) => Promise<void>;
 }>({
   user: null,
@@ -21,6 +22,7 @@ export const AuthContext = createContext<{
   isAuthenticated: false,
   login: () => {},
   logout: () => {},
+  updateUser: () => {},
   register: async () => {},
 });
 const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -69,6 +71,10 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsAuthenticated(false);
   };
 
+  const updateUser = (patch: Partial<User>) => {
+    setUser((current) => (current ? { ...current, ...patch } : current));
+  };
+
   useEffect(()=>{
 
     const bootstrapAuth = async () => {
@@ -83,6 +89,23 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                     setUser({id: result.sub, email: result.email, name: result.name })
                     setToken(token)
                     setIsAuthenticated(true)
+
+                    // Hydrate fields that are not part of the JWT (e.g. avatar).
+                    authService
+                        .getMe()
+                        .then((profile) => {
+                            if (!profile) return
+                            setUser({
+                                id: profile.id,
+                                email: profile.email,
+                                name: profile.name,
+                                avatar: profile.avatar ?? null,
+                                points: profile.points,
+                            })
+                        })
+                        .catch((profileError) => {
+                            console.log(profileError, 'Could not refresh profile')
+                        })
                 }
              }
         } catch (error) {
@@ -105,6 +128,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         isAuthenticated,
         login,
         logout,
+        updateUser,
         register,
       }}
     >

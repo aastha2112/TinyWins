@@ -41,5 +41,12 @@ export const authService =  {
           method: 'POST',
           body: JSON.stringify(payload),
         })
+      },
+
+    async updateAvatar(avatar: string) {
+        return await apiClient('/auth/me', {
+          method: 'PATCH',
+          body: JSON.stringify({ avatar }),
+        })
       }
 }
